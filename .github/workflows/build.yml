@@ -5,24 +5,25 @@ on:
 
 jobs:
   build:
+    name: build (${{ matrix.target }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: linux-x86_64
+          - target: linux-x86_64
             platform: linux
             arch: x86_64
             artifact_name: linux-x86_64-EnchantLvlModifier.so
             output_file: build/linux/x86_64/release/libEnchantLvlModifier.so
             needs_ndk: false
-          - name: android-arm64-v8a
+          - target: android-arm64-v8a
             platform: android
             arch: arm64-v8a
             artifact_name: android-arm64-v8a-EnchantLvlModifier.so
             output_file: build/android/arm64-v8a/release/libEnchantLvlModifier.so
             needs_ndk: true
-          - name: android-x86_64
+          - target: android-x86_64
             platform: android
             arch: x86_64
             artifact_name: android-x86_64-EnchantLvlModifier.so
