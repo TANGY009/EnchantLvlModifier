@@ -6,6 +6,28 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            platform: linux
+            arch: x86_64
+            artifact_name: linux-x86_64-EnchantLvlModifier.so
+            output_file: build/linux/x86_64/release/libEnchantLvlModifier.so
+            needs_ndk: false
+          - name: android-arm64-v8a
+            platform: android
+            arch: arm64-v8a
+            artifact_name: android-arm64-v8a-EnchantLvlModifier.so
+            output_file: build/android/arm64-v8a/release/libEnchantLvlModifier.so
+            needs_ndk: true
+          - name: android-x86_64
+            platform: android
+            arch: x86_64
+            artifact_name: android-x86_64-EnchantLvlModifier.so
+            output_file: build/android/x86_64/release/libEnchantLvlModifier.so
+            needs_ndk: true
 
     steps:
       - uses: actions/checkout@v4
@@ -13,22 +35,35 @@ jobs:
           submodules: recursive
 
       - name: Setup Android NDK
+        if: matrix.needs_ndk
         uses: nttld/setup-ndk@v1
         with:
-          ndk-version: r29
+          ndk-version: r30
 
       - name: Setup xmake
         uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: latest
 
-      - name: Configure and Build
+      - name: Configure and Build (Linux)
+        if: "!matrix.needs_ndk"
         run: |
-          xmake f -p android -a arm64-v8a --ndk=$ANDROID_NDK_HOME -m release -y
+          xmake f -p ${{ matrix.platform }} -a ${{ matrix.arch }} -m release -y
           xmake -y
+
+      - name: Configure and Build (Android)
+        if: matrix.needs_ndk
+        run: |
+          xmake f -p ${{ matrix.platform }} -a ${{ matrix.arch }} --ndk=$ANDROID_NDK_HOME -m release -y
+          xmake -y
+
+      - name: Stage Artifact
+        run: |
+          mkdir -p artifacts
+          cp "${{ matrix.output_file }}" "artifacts/${{ matrix.artifact_name }}"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: libEnchantLvlModifier
-          path: build/android/arm64-v8a/release/libEnchantLvlModifier.so
+          name: ${{ matrix.artifact_name }}
+          path: artifacts/${{ matrix.artifact_name }}
